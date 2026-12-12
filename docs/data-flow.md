@@ -70,15 +70,17 @@ REQ_WEATHER 受信
       └─ ミス  → navigator.geolocation.getCurrentPosition (timeout 15s, maximumAge 60s)
                    ├─ 成功 → その座標で取得
                    └─ 失敗 → デフォルト座標 (35.7126, 139.7800 = 東京) で取得
-  → Open-Meteo API (https://api.open-meteo.com/v1/forecast)
+  → Open-Meteo API (https://api.open-meteo.com/v1/forecast, timeout 15s)
        パラメータ: daily=temperature_2m_max,temperature_2m_min
                   hourly=weather_code
-                  timezone=Asia/Tokyo / forecast_days=1
-  → WMO 天気コードを内部コード 0〜27 (未定義は -1) にマッピング → 24 文字にエンコード
+                  timezone=auto / forecast_days=1
+  → レスポンス構造・数値妥当性チェック (`onerror` / `ontimeout` / 非 2xx HTTP ステータス時はログ出力して中断)
+  → WMO 天気コードを内部コード 0〜27 (未定義・欠損は -1) にマッピング → 24 文字固定にエンコード
   → { TEMP_MAX, TEMP_MIN, WEATHER_CODES } をキャッシュ保存 + Watch へ送信
 ```
 
 日付が変わった場合は 60 分キャッシュが残っていても再取得する (同日チェックのため)。
+SDK 4.44 の Phone-Side Weather Plugin (`Pebble.subscribeToSource`) は Orderland の 3 段×10 色ドット表示に必要な 28 種の WMO コード粒度・当日 24 時間分データを提供しないため、引き続き Open-Meteo API を直接利用している。
 
 ### WMO コード → 内部コード対応
 

@@ -151,23 +151,35 @@ function fetchWeather(latitude, longitude) {
               "&longitude=" + longitude +
               "&daily=temperature_2m_max,temperature_2m_min" +
               "&hourly=weather_code" +
-              "&timezone=Asia%2FTokyo" +
+              "&timezone=auto" +
               "&forecast_days=1";
 
     console.log('pkjs: Fetching URL -> ' + url);
 
     var req = new XMLHttpRequest();
     req.open('GET', url, true);
-    
+    req.timeout = 15000;
+
     req.onload = function() {
       if (req.status >= 200 && req.status < 400) {
         try {
           var data = JSON.parse(req.responseText);
-          var hourlyCodes = data.hourly.weather_code.slice(0, 24).map(mapWeatherCode);
-          
+          if (!data || !data.hourly || !Array.isArray(data.hourly.weather_code) ||
+              !data.daily || !Array.isArray(data.daily.temperature_2m_max) ||
+              !Array.isArray(data.daily.temperature_2m_min) ||
+              typeof data.daily.temperature_2m_max[0] !== 'number' ||
+              typeof data.daily.temperature_2m_min[0] !== 'number' ||
+              isNaN(data.daily.temperature_2m_max[0]) ||
+              isNaN(data.daily.temperature_2m_min[0])) {
+            console.log('pkjs: Invalid weather response payload.');
+            return;
+          }
+
+          var codes = data.hourly.weather_code;
           var weatherStr = "";
-          for (var i = 0; i < hourlyCodes.length; i++) {
-            weatherStr += String.fromCharCode(65 + hourlyCodes[i]);
+          for (var i = 0; i < 24; i++) {
+            var code = (i < codes.length && codes[i] !== null && codes[i] !== undefined) ? mapWeatherCode(codes[i]) : -1;
+            weatherStr += String.fromCharCode(65 + code);
           }
 
           var payload = {
@@ -193,7 +205,15 @@ function fetchWeather(latitude, longitude) {
         } catch (e) {
           console.log('pkjs: JSON parse error: ' + e);
         }
+      } else {
+        console.log('pkjs: Weather HTTP error: ' + req.status + '.');
       }
+    };
+    req.onerror = function() {
+      console.log('pkjs: Weather network request failed.');
+    };
+    req.ontimeout = function() {
+      console.log('pkjs: Weather request timed out.');
     };
     req.send();
   } catch (e) {

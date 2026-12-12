@@ -2,7 +2,7 @@ import Layout, { toColor, getWeatherColor } from "layout";
 import Message from "pebble/message";
 import Health from "pebble/health";
 
-console.log("=== BUILD MARKER: V118_ALLOY_MEM_HEALTH_OPT ===");
+console.log("=== BUILD MARKER: V119_PKJS_WEATHER_HARDENING ===");
 
 // 12-char ASCII config: each char is String.fromCharCode(65 + val)
 // [0..5]: 6-bit colors (bg=0, hour=63, min=63, text=63, max=52, minT=27)
