@@ -7,7 +7,7 @@
 
 | キー | 方向 | 型 | 内容 |
 |---|---|---|---|
-| `REQ_WEATHER` | Watch C → Phone | int8 (1) | 天気取得のリクエストフラグ |
+| `REQ_WEATHER` | Watch JS → Phone | int8 (1) | 天気取得のリクエストフラグ |
 | `TEMP_MAX` | Phone → Watch JS | int | 当日の最高気温 (℃、四捨五入) |
 | `TEMP_MIN` | Phone → Watch JS | int | 当日の最低気温 (℃、四捨五入) |
 | `WEATHER_CODES` | Phone → Watch JS | string (24 文字) | 1 時間ごとの天気コード。後述のエンコード方式 |
@@ -24,15 +24,17 @@ JSON 配列やカンマ区切り文字列ではなく、**1 コード = 1 文字
 - デコード (Watch 側): 描画時に `charCodeAt(i) - 65` (未定義 `"-1"` は `WEATHER_DOT_PATTERNS[-1] || 0` により `0x000` となりその列は何も描画しない)
 - Watch 側は起動時に 24 文字でない場合や未キャッシュ時は空文字 `""` に初期化し、受信するまで全列無表示とする
 
-## 天気リクエストのスケジュール (Watch C 層: `weather_request.c`)
+## 天気リクエストのスケジュール (Watch JS 層: `main.js`)
+
+`pebble/message` の `onWritable` / `onSuspend` / `write` を用い、モジュールスコープの `weatherReqMap` (`new Map([["REQ_WEATHER", 1]])`) を再利用して送信する。
 
 | タイミング | 送信内容 |
 |---|---|
-| 起動 5 秒後 (startup timer。pkjs / Alloy の準備待ち) | `REQ_WEATHER` |
-| 毎時 0 分 (`tm_min % 60 == 0`) | `REQ_WEATHER` |
+| 起動後、`Message` が `onWritable()` で送信可能になった瞬間 | `REQ_WEATHER` |
+| 毎時 0 分 (または日時変更・`ShowWeather` 有効化時) | `REQ_WEATHER` |
 
-- outbox がビジー (`APP_MSG_OK` 以外) の場合は 2 秒後に 1 回だけリトライ
-  (`s_retry_timer` が非 NULL の間は追加スケジュールしない = リトライの多重登録防止)
+- `ShowWeather` が有効な場合にのみ送信し、`onSuspend` 中に発生した更新は `pendingWeatherReq = true` として保持され、次回の `onWritable()` (Bluetooth 再接続時) または `minutechange` で自動送信される
+- `write()` 失敗時は `pendingWeatherReq` を維持し、次の機会に自動リトライする
 
 ## 歩数の取得 (Watch JS 層: ネイティブ Health API)
 

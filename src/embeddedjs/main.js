@@ -2,7 +2,7 @@ import Layout, { toColor, getWeatherColor } from "layout";
 import Message from "pebble/message";
 import Health from "pebble/health";
 
-console.log("=== BUILD MARKER: V116_SINGLE_PORT_MEMFIX ===");
+console.log("=== BUILD MARKER: V117_PURE_ALLOY_WEATHER ===");
 
 // 12-char ASCII config: each char is String.fromCharCode(65 + val)
 // [0..5]: 6-bit colors (bg=0, hour=63, min=63, text=63, max=52, minT=27)
@@ -12,6 +12,11 @@ const DEFAULT_CFG = "A~~~u\\AABABB";
 let isStartup = true;
 let lastMinutes = -1;
 let weatherDirty = true;
+let messageWritable = false;
+let pendingWeatherReq = true;
+let lastWeatherHour = -1;
+let lastWeatherDate = -1;
+const weatherReqMap = new Map([["REQ_WEATHER", 1]]);
 const designOffsets = [-1, -1, -1, -1];
 const digits = [0, 0, 0, 0];
 const stepQuery = { metric: "step count", start: 0, end: 0 };
@@ -57,6 +62,7 @@ function parseCfg(str) {
   const s = (str && str.length === 12) ? str : DEFAULT_CFG;
   const newStyle = s.charCodeAt(9) - 65;
   const new24h = (s.charCodeAt(8) === 66);
+  const wasShowWeather = state.showWeather;
   if (state.digitStyle !== newStyle || state.use24Hour !== new24h) {
     isStartup = true;
   }
@@ -72,6 +78,9 @@ function parseCfg(str) {
   state.digitStyle = newStyle;
   state.showSteps = (s.charCodeAt(10) === 66);
   state.showWeather = (s.charCodeAt(11) === 66);
+  if (!wasShowWeather && state.showWeather) {
+    pendingWeatherReq = true;
+  }
 }
 
 function syncTimeColors(hours) {
@@ -101,11 +110,40 @@ function syncTimeColors(hours) {
 parseCfg(localStorage.getItem("SETTINGS"));
 syncTimeColors(new Date().getHours());
 
+function sendWeatherRequest(channel) {
+  if (!messageWritable || !pendingWeatherReq || !state.showWeather) return;
+  const ch = channel || messageInstance;
+  if (!ch) return;
+  try {
+    ch.write(weatherReqMap);
+    pendingWeatherReq = false;
+    if (state.hour >= 0) {
+      lastWeatherHour = state.hour;
+      lastWeatherDate = state.date;
+    } else {
+      const now = new Date();
+      lastWeatherHour = now.getHours();
+      lastWeatherDate = now.getDate();
+    }
+  } catch (e) {
+    // Retain pendingWeatherReq = true to retry on next onWritable or minutechange
+  }
+}
+
 // Initialize Message instance at module scope
 const messageInstance = new Message({
   keys: ["TEMP_MAX", "TEMP_MIN", "WEATHER_CODES", "REQ_WEATHER", "CFG"],
   input: 256,
   output: 128,
+
+  onWritable() {
+    messageWritable = true;
+    sendWeatherRequest(this);
+  },
+
+  onSuspend() {
+    messageWritable = false;
+  },
 
   onReadable() {
     let msg = this.read();
@@ -283,10 +321,14 @@ class FaceApplicationBehavior {
     state.hour = hours;
     syncTimeColors(hours);
     weatherDirty = false;
+    if (state.showWeather && (hours !== lastWeatherHour || state.date !== lastWeatherDate)) {
+      pendingWeatherReq = true;
+    }
 
     if (application.first) {
       application.first.invalidate();
     }
+    sendWeatherRequest();
   }
 }
 

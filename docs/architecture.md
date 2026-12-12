@@ -10,9 +10,10 @@ Orderland は 3 つの実行環境にまたがるハイブリッド構成です�
 │  C 層 (src/c/)                        Watch JS 層 (src/embeddedjs/)          │
 │  Pebble SDK                           Moddable Alloy ランタイム               │
 │  ─ OS ライフサイクル管理                ─ UI レイアウト・描画 (Piu)              │
-│  ─ 天気リクエストの定期トリガー          ─ 時刻・日付・天気・歩数の表示            │
-│  ─ moddable_createMachine() で         ─ pebble/health から歩数を直接取得       │
-│    Alloy ランタイムを起動               ─ 数字デザインのランダム選択             │
+│  ─ moddable_createMachine() で         ─ 時刻・日付・天気・歩数の表示            │
+│    Alloy ランタイムを起動               ─ pebble/message で REQ_WEATHER 送信     │
+│                                       ─ pebble/health から歩数を直接取得       │
+│                                       ─ 数字デザインのランダム選択             │
 │                                       ─ localStorage による表示キャッシュ      │
 │                                                                             │
 └────────────────────────────────┬────────────────────────────────────────────┘
@@ -28,8 +29,7 @@ Orderland は 3 つの実行環境にまたがるハイブリッド構成です�
 
 | 層 | ファイル | 役割 |
 |---|---|---|
-| C | `src/c/mdbl.c` | エントリポイント。Window 生成 → weather request 起動 → Alloy ランタイム起動 |
-| C | `src/c/modules/weather_request.{c,h}` | 天気リクエスト (`REQ_WEATHER`) の定期トリガー |
+| C | `src/c/mdbl.c` | エントリポイント。Window 生成 → Alloy ランタイム起動 |
 | Phone JS | `src/pkjs/index.js` | Clay 初期化、天気取得 (Open-Meteo)、キャッシュ管理 |
 | Phone JS | `src/pkjs/config.js` | `@rebble/clay` による設定画面の定義 (色・12h/24h・摂氏/華氏・数字スタイル・表示切替) |
 | Watch JS | `src/embeddedjs/main.js` | アプリ本体。Message 受信 (天気・Clay 設定)、時刻・health イベント処理、variant 更新 |
@@ -75,7 +75,7 @@ new FaceApplication(state, {
 - **フラッシュ書き込みの抑制**: `designOffsets` は RAM のみで保持し、毎分の `localStorage` (`SettingsFile`) 書き込みを行わない (毎分書き込むと約 3.8 時間で 8KB の `SettingsFile` が満杯になりコンパクションが走るため)。`TEMP_MAX` / `TEMP_MIN` / `WEATHER_CODES` も現在値から変わったときだけ `localStorage` に書き込む
 - **通信の抑制**: 天気は 60 分周期 + phone 側 60 分キャッシュで API・Bluetooth 通信を最小化。
   歩数はネイティブ `pebble/health` の同期読みで通信ゼロ
-- **C 層の仕事は毎時の `REQ_WEATHER` 送信のみ**。毎分の tick では剰余チェック 1 回で即 return する
+- **C 層は最小エントリポイント (`mdbl.c`) のみ**: `tick_timer_service` や `AppMessage` の送信はすべて Alloy (`watch.addEventListener('minutechange')`・`pebble/message`) に一本化し、サービス競合を排除している
 
 ## メモリ制約 (重要)
 
@@ -91,7 +91,7 @@ new FaceApplication(state, {
 `.antigravity/rules.md` に定められた運用ルールの要点:
 
 - **BUILD MARKER**: コードを変更したら、デプロイ確認用のビルドマーカーを必ず更新する
-  - C 層: `weather_request.c` の `APP_LOG(... "=== BUILD MARKER: VXX_... ===")`
+  - C 層: `mdbl.c` の `APP_LOG(... "=== BUILD MARKER: VXX_... ===")`
   - Watch JS 層: `main.js` の `console.log("=== BUILD MARKER: VXX_... ===")`
 - 仕様・アセット構成・アーキテクチャが変わったら `rules.md` (および本 docs) を同期更新する
 - Phone JS 層のログは `'pkjs: '` プレフィックス + 大文字始まり + 終端ピリオド/感嘆符で統一する

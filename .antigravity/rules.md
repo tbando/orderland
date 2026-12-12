@@ -8,7 +8,7 @@ This file serves as a guide for AI coding assistants working on the **Orderland*
 
 ## Project Overview
 Orderland is a hybrid Pebble watchface using Pebble SDK (C-side) and Moddable Alloy SDK (embedded JavaScript).
-- **C-side (`src/c/`)**: Handles Pebble OS lifecycle and the periodic weather request trigger.
+- **C-side (`src/c/`)**: Minimal entrypoint (`mdbl.c`) that creates the main Window and launches the Moddable Alloy runtime.
 - **Phone JS-side (`src/pkjs/`)**: Pebble Kit JS running on the smartphone. Fetches weather data from Open-Meteo API and serves the offline configuration page via `@rebble/clay` ([config.js](file:///mnt/raid5/root/ghq/github.com/tbando/orderland/src/pkjs/config.js)).
 - **Watch JS-side (`src/embeddedjs/`)**: Moddable Alloy runtime on the watch. Controls UI layouts, user settings, and logic. Reads health data (steps) natively via the `pebble/health` module (SDK 4.33+ / firmware 4.32+).
 
@@ -17,12 +17,12 @@ Orderland is a hybrid Pebble watchface using Pebble SDK (C-side) and Moddable Al
 ### 1. Build Markers
 - **CRITICAL RULE**: Every time you modify the code, you **MUST** update (increment or rename) the `BUILD MARKER` logs. This ensures the user can verify that the new C and JS binaries have been successfully deployed.
 - Do **not** remove these logs.
-  - C-side: `APP_LOG(APP_LOG_LEVEL_INFO, "=== BUILD MARKER: VXX_... ===");` in [weather_request.c](file:///mnt/raid5/root/ghq/github.com/tbando/orderland/src/c/modules/weather_request.c)
+  - C-side: `APP_LOG(APP_LOG_LEVEL_INFO, "=== BUILD MARKER: VXX_... ===");` in [mdbl.c](file:///mnt/raid5/root/ghq/github.com/tbando/orderland/src/c/mdbl.c)
   - JS-side: `console.log("=== BUILD MARKER: VXX_... ===");` in [main.js](file:///mnt/raid5/root/ghq/github.com/tbando/orderland/src/embeddedjs/main.js)
 
 ### 2. Weather Fetching & Health Data
 - **Weather Fetching**:
-  - The C-side ([weather_request.c](file:///mnt/raid5/root/ghq/github.com/tbando/orderland/src/c/modules/weather_request.c)) triggers `REQ_WEATHER` on startup (after 5s delay) and every 60 minutes.
+  - The Watch JS-side ([main.js](file:///mnt/raid5/root/ghq/github.com/tbando/orderland/src/embeddedjs/main.js)) triggers `REQ_WEATHER` natively via `pebble/message` (`onWritable` / `write(weatherReqMap)`) when the channel first becomes writable at startup, on Bluetooth reconnect if a request is pending, and whenever the hour or date changes (or `ShowWeather` is turned on). Reuses a module-scoped `weatherReqMap` for zero per-minute allocations.
   - The Phone JS-side ([pkjs/index.js](file:///mnt/raid5/root/ghq/github.com/tbando/orderland/src/pkjs/index.js)) intercepts `REQ_WEATHER`, checks the local cache, fetches location-based weather from Open-Meteo API, and returns weather details to the watch JS-side.
   - **Data Encoding**: To save JS and C-heap memory on the watch, hourly weather codes (0-27, with -1 for undefined) are NOT sent as JSON arrays or comma-separated strings. They are encoded as a single 24-character string using `String.fromCharCode(65 + code)`. The watch decodes this string at render time using `charCodeAt` (out-of-range/undefined `-1` resolves to `0x000`, drawing nothing for that column).
   - **Caching Constraint**: Weather responses are cached on the phone's `localStorage` for **60 minutes** to prevent redundant API calls when the user toggles menus or reloads the watchface.
