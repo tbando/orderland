@@ -8,7 +8,7 @@
 // both handled natively on the Alloy side.
 
 int main(void) {
-	APP_LOG(APP_LOG_LEVEL_INFO, "=== BUILD MARKER: V92_PURE_ALLOY_WEATHER ===");
+	APP_LOG(APP_LOG_LEVEL_INFO, "=== BUILD MARKER: V93_ALLOY_MEM_HEALTH_OPT ===");
 
 	Window *w = window_create();
 	window_stack_push(w, true);

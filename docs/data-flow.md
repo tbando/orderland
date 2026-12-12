@@ -3,7 +3,7 @@
 ## AppMessage キー
 
 `package.json` の `messageKeys` で定義。Watch JS 層の `Message` インスタンスは
-入力 256 byte / 出力 128 byte バッファで初期化される。
+入力 256 byte / 出力 64 byte バッファで初期化される。
 
 | キー | 方向 | 型 | 内容 |
 |---|---|---|---|
@@ -54,11 +54,10 @@ const steps = Health.metric.query({
 - **`Health.metric.get("step count")` は使わない**: 公式ドキュメントは
   「当日の値を返す」としているが、実機 firmware では常に 0 を返した (実測で確認済み)。
   そのため当日 0 時〜現在の `Health.metric.query` (aggregation: sum) を使用する
-- 0 時のタイムスタンプは既存の `Date` オブジェクトから算術計算で求め、毎分の `new Date()` 生成や夜間 (0 歩時) の 24 時間フォールバック二重クエリを行わない
+- 0 時のタイムスタンプは既存の `Date` オブジェクトから算術計算で求め、毎分の `new Date()` 生成や夜間 (0 歩時) の 24 時間フォールバック二重クエリを行わない (`stepQuery` オブジェクトも `aggregation: "sum"`, `scope: "once"` 付きでモジュールスコープに固定して再利用)
 - `main.js` の `readSteps()` が try/catch でラップし、取得失敗時
   (エミュレータで health データ未設定、モバイルアプリで Pebble Health 無効など) は 0 を返す
-- 毎分の `minutechange` のたびに再取得されるため、表示の遅延は最大 1 分
-  (`"health"` イベントは心拍数サンプル等でも発火しバッテリーを消費するため購読しない)
+- `ShowSteps` が有効かつ起動時・分変更時・`ShowSteps` 有効化直後 (`stepsDirty`) のみクエリを実行するため、同一分内の天気受信・設定変更時には再クエリしない (`"health"` イベントは心拍数サンプル等でも発火しバッテリーを消費するため購読しない)
 - `package.json` の `capabilities` (`health`) および `manifestVersion: 2` の `usesPermissions` (`Health`) が宣言されている。モバイルアプリ側で
   Pebble Health が有効になっていることが前提
 

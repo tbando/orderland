@@ -2,7 +2,7 @@ import Layout, { toColor, getWeatherColor } from "layout";
 import Message from "pebble/message";
 import Health from "pebble/health";
 
-console.log("=== BUILD MARKER: V117_PURE_ALLOY_WEATHER ===");
+console.log("=== BUILD MARKER: V118_ALLOY_MEM_HEALTH_OPT ===");
 
 // 12-char ASCII config: each char is String.fromCharCode(65 + val)
 // [0..5]: 6-bit colors (bg=0, hour=63, min=63, text=63, max=52, minT=27)
@@ -12,14 +12,16 @@ const DEFAULT_CFG = "A~~~u\\AABABB";
 let isStartup = true;
 let lastMinutes = -1;
 let weatherDirty = true;
+let stepsDirty = true;
 let messageWritable = false;
 let pendingWeatherReq = true;
 let lastWeatherHour = -1;
 let lastWeatherDate = -1;
 const weatherReqMap = new Map([["REQ_WEATHER", 1]]);
+const clockEvent = { date: null };
 const designOffsets = [-1, -1, -1, -1];
 const digits = [0, 0, 0, 0];
-const stepQuery = { metric: "step count", start: 0, end: 0 };
+const stepQuery = { metric: "step count", start: 0, end: 0, aggregation: "sum", scope: "once" };
 
 const state = {
   bgColor: 0,
@@ -62,6 +64,7 @@ function parseCfg(str) {
   const s = (str && str.length === 12) ? str : DEFAULT_CFG;
   const newStyle = s.charCodeAt(9) - 65;
   const new24h = (s.charCodeAt(8) === 66);
+  const wasShowSteps = state.showSteps;
   const wasShowWeather = state.showWeather;
   if (state.digitStyle !== newStyle || state.use24Hour !== new24h) {
     isStartup = true;
@@ -78,6 +81,9 @@ function parseCfg(str) {
   state.digitStyle = newStyle;
   state.showSteps = (s.charCodeAt(10) === 66);
   state.showWeather = (s.charCodeAt(11) === 66);
+  if (!wasShowSteps && state.showSteps) {
+    stepsDirty = true;
+  }
   if (!wasShowWeather && state.showWeather) {
     pendingWeatherReq = true;
   }
@@ -108,7 +114,6 @@ function syncTimeColors(hours) {
 }
 
 parseCfg(localStorage.getItem("SETTINGS"));
-syncTimeColors(new Date().getHours());
 
 function sendWeatherRequest(channel) {
   if (!messageWritable || !pendingWeatherReq || !state.showWeather) return;
@@ -134,7 +139,7 @@ function sendWeatherRequest(channel) {
 const messageInstance = new Message({
   keys: ["TEMP_MAX", "TEMP_MIN", "WEATHER_CODES", "REQ_WEATHER", "CFG"],
   input: 256,
-  output: 128,
+  output: 64,
 
   onWritable() {
     messageWritable = true;
@@ -181,7 +186,13 @@ const messageInstance = new Message({
 
     if (updated) {
       weatherDirty = true;
-      app.distribute("onClockChanged", { date: new Date() });
+      clockEvent.date = new Date();
+      if (app.behavior) {
+        app.behavior.onClockChanged(app, clockEvent);
+      } else {
+        app.distribute("onClockChanged", clockEvent);
+      }
+      clockEvent.date = null;
     }
   }
 });
@@ -250,7 +261,9 @@ class FaceApplicationBehavior {
   onDisplaying(application) {
     // Synchronously set state before the first frame is drawn so
     // default 00:00 never flashes when returning from menu.
-    this.onClockChanged(application, { date: new Date() });
+    clockEvent.date = new Date();
+    this.onClockChanged(application, clockEvent);
+    clockEvent.date = null;
 
     watch.addEventListener('minutechange', (clock) => {
       this.onClockChanged(application, clock);
@@ -262,6 +275,7 @@ class FaceApplicationBehavior {
     const minutes = now.getMinutes();
     if (!isStartup && minutes === lastMinutes && !weatherDirty) return;
 
+    const shouldReadSteps = state.showSteps && (isStartup || minutes !== lastMinutes || stepsDirty);
     const hours = now.getHours();
     const dispHours = state.use24Hour ? hours : (hours % 12 || 12);
 
@@ -308,16 +322,19 @@ class FaceApplicationBehavior {
     state.date = now.getDate();
     state.day = now.getDay();
 
-    if (state.showSteps) {
+    if (shouldReadSteps) {
       state.steps = readSteps(now, hours, minutes);
+      stepsDirty = false;
     }
 
-    let dMax = state.useFahrenheit ? Math.idiv(tempMax * 9 + 160, 5) : tempMax;
-    let dMin = state.useFahrenheit ? Math.idiv(tempMin * 9 + 160, 5) : tempMin;
-    if (dMax < 0) dMax = 0; else if (dMax > 99) dMax = 99;
-    if (dMin < 0) dMin = 0; else if (dMin > 99) dMin = 99;
-    state.dMax = dMax;
-    state.dMin = dMin;
+    if (state.showWeather) {
+      let dMax = state.useFahrenheit ? Math.idiv(tempMax * 9 + 160, 5) : tempMax;
+      let dMin = state.useFahrenheit ? Math.idiv(tempMin * 9 + 160, 5) : tempMin;
+      if (dMax < 0) dMax = 0; else if (dMax > 99) dMax = 99;
+      if (dMin < 0) dMin = 0; else if (dMin > 99) dMin = 99;
+      state.dMax = dMax;
+      state.dMin = dMin;
+    }
     state.hour = hours;
     syncTimeColors(hours);
     weatherDirty = false;
