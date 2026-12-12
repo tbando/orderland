@@ -17,8 +17,9 @@ Pebble SDK (C) と Moddable Alloy ランタイム (組み込み JavaScript) を�
 
 - **表示名**: Orderland / **UUID**: `d217355a-7c0d-4663-af1d-710a75f17b52` / **version**: 0.1.0
 - **対象プラットフォーム**: emery (Pebble Time 2, 200×228 px カラー液晶) のみ
-- **projectType**: `moddable` (`@moddable/pebbleproxy` を使用)、SDK version 3
-- **capabilities**: `location` (天気取得用)、`health` (歩数取得用)
+- **projectType**: `moddable` (純粋 Alloy + PKJS 構成、SDK version 3 / `manifestVersion: 2`)
+- **capabilities**: `location` (天気取得用)、`health` (歩数取得用)、`configurable` (Clay 設定画面用)
+- **usesPermissions**: `Location`、`Internet` (`api.open-meteo.com`)、`Health`
 - **watchapp**: `watchface: true` (ウォッチフェイスとして動作)
 
 ## 画面に表示されるもの

@@ -59,7 +59,7 @@ const steps = Health.metric.query({
   (エミュレータで health データ未設定、モバイルアプリで Pebble Health 無効など) は 0 を返す
 - 毎分の `minutechange` のたびに再取得されるため、表示の遅延は最大 1 分
   (`"health"` イベントは心拍数サンプル等でも発火しバッテリーを消費するため購読しない)
-- `package.json` の `capabilities` に `health` が必要 (継続)。モバイルアプリ側で
+- `package.json` の `capabilities` (`health`) および `manifestVersion: 2` の `usesPermissions` (`Health`) が宣言されている。モバイルアプリ側で
   Pebble Health が有効になっていることが前提
 
 ## 天気取得フロー (Phone JS 層: `pkjs/index.js`)

@@ -11,6 +11,7 @@ Orderland is a hybrid Pebble watchface using Pebble SDK (C-side) and Moddable Al
 - **C-side (`src/c/`)**: Minimal entrypoint (`mdbl.c`) that creates the main Window and launches the Moddable Alloy runtime.
 - **Phone JS-side (`src/pkjs/`)**: Pebble Kit JS running on the smartphone. Fetches weather data from Open-Meteo API and serves the offline configuration page via `@rebble/clay` ([config.js](file:///mnt/raid5/root/ghq/github.com/tbando/orderland/src/pkjs/config.js)).
 - **Watch JS-side (`src/embeddedjs/`)**: Moddable Alloy runtime on the watch. Controls UI layouts, user settings, and logic. Reads health data (steps) natively via the `pebble/health` module (SDK 4.33+ / firmware 4.32+).
+- **Manifest (`package.json`)**: Uses SDK 4.44+ `manifestVersion: 2` with explicit `usesPermissions` (`Location`, `Internet` scoped to `api.open-meteo.com`, and `Health`) alongside `capabilities` (`location`, `health`, `configurable`). Unused `@moddable/pebbleproxy` is excluded because PKJS handles Open-Meteo requests directly via `Pebble.sendAppMessage`.
 
 ## Key Rules & Architectural Decisions
 
