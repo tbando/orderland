@@ -54,14 +54,32 @@ Pebble.addEventListener('webviewclosed', function(e) {
   );
 });
 
+var READY_MESSAGE = 15025;
+
+function sendReadyAck() {
+  var ack = {};
+  ack[READY_MESSAGE] = 0;
+  Pebble.sendAppMessage(ack,
+    function() { console.log('pkjs: Sent ready ack to watch.'); },
+    function(err) { console.log('pkjs: Failed to send ready ack: ' + JSON.stringify(err)); }
+  );
+}
+
 Pebble.addEventListener('ready', function(e) {
   console.log('pkjs: JS Ready!');
+  sendReadyAck();
 });
 
 Pebble.addEventListener('appmessage', function(e) {
+  if (!e || !e.payload) return;
+  if (e.payload[READY_MESSAGE] !== undefined) {
+    console.log('pkjs: Received ready probe from watch.');
+    sendReadyAck();
+    return;
+  }
   // Weather request from watch
   if (e.payload.REQ_WEATHER !== undefined) {
-    console.log('pkjs: Received weather request (REQ_WEATHER)');
+    console.log('pkjs: Received weather request (REQ_WEATHER).');
     requestLocationAndWeather();
   }
 });
@@ -69,19 +87,19 @@ Pebble.addEventListener('appmessage', function(e) {
 function requestLocationAndWeather() {
   console.log('pkjs: RequestLocationAndWeather() started');
 
-  // Check localStorage cache (60 minutes) and same date
+  // Check localStorage cache (60 minutes) and same date + hour
   var lastTime = localStorage.getItem('LAST_WEATHER_TIME');
   var lastPayload = localStorage.getItem('LAST_WEATHER_PAYLOAD_V3');
   var now = Date.now();
 
-  var isSameDay = false;
+  var isSameHour = false;
   if (lastTime) {
     var lastDate = new Date(parseInt(lastTime, 10));
     var nowDate = new Date(now);
-    isSameDay = (lastDate.getDate() === nowDate.getDate());
+    isSameHour = (lastDate.getDate() === nowDate.getDate() && lastDate.getHours() === nowDate.getHours());
   }
 
-  if (lastTime && lastPayload && isSameDay && (now - parseInt(lastTime, 10) < 60 * 60 * 1000)) {
+  if (lastTime && lastPayload && isSameHour && (now - parseInt(lastTime, 10) < 60 * 60 * 1000)) {
     console.log('pkjs: Skipping weather fetch. Using cached weather data (within 60 mins)');
     try {
       var payload = JSON.parse(lastPayload);

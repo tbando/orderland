@@ -90,6 +90,7 @@ class WatchfacePortBehavior extends Behavior {
 
     // 1. Background
     port.fillColor(s.bgColor, 0, 0, 200, 228);
+    if (s.hour < 0) return;
 
     // 2. Hours (H1, H2) & Minutes (M1, M2)
     port.drawTexture(digitsTexture, s.activeHourColor, 0, 10, s.vH1 * 60, 0, 60, 90);

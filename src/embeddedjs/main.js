@@ -2,15 +2,21 @@ import Layout, { toColor, getWeatherColor } from "layout";
 import Message from "pebble/message";
 import Health from "pebble/health";
 
-console.log("=== BUILD MARKER: V120_NEGATIVE_TEMP ===");
+console.log("=== BUILD MARKER: V121_FIX_WEATHER_AND_BOOT_TIME ===");
 
 // 12-char ASCII config: each char is String.fromCharCode(65 + val)
 // [0..5]: 6-bit colors (bg=0, hour=63, min=63, text=63, max=52, minT=27)
 // [6..11]: weatherColorMode=0, fahrenheit=0, 24h=1, style=0, steps=1, weather=1
 const DEFAULT_CFG = "A~~~u\\AABABB";
+const MIN_VALID_EPOCH_MS = 946684800000; // 2000-01-01T00:00:00Z
+const MAX_TIME_SYNC_RETRIES = 10;
 
 let isStartup = true;
 let lastMinutes = -1;
+let lastHours = -1;
+let lastDate = -1;
+let timeSyncTimer = null;
+let timeSyncRetries = 0;
 let weatherDirty = true;
 let stepsDirty = true;
 let messageWritable = false;
@@ -60,12 +66,16 @@ if (weatherHourlyCodesStr.length !== 24) {
 }
 state.codes = weatherHourlyCodesStr;
 
+function needsWeather() {
+  return state.showWeather || state.weatherColorMode > 0;
+}
+
 function parseCfg(str) {
   const s = (str && str.length === 12) ? str : DEFAULT_CFG;
   const newStyle = s.charCodeAt(9) - 65;
   const new24h = (s.charCodeAt(8) === 66);
   const wasShowSteps = state.showSteps;
-  const wasShowWeather = state.showWeather;
+  const wasNeedsWeather = needsWeather();
   if (state.digitStyle !== newStyle || state.use24Hour !== new24h) {
     isStartup = true;
   }
@@ -84,7 +94,7 @@ function parseCfg(str) {
   if (!wasShowSteps && state.showSteps) {
     stepsDirty = true;
   }
-  if (!wasShowWeather && state.showWeather) {
+  if (!wasNeedsWeather && needsWeather()) {
     pendingWeatherReq = true;
   }
 }
@@ -116,19 +126,22 @@ function syncTimeColors(hours) {
 parseCfg(localStorage.getItem("SETTINGS"));
 
 function sendWeatherRequest(channel) {
-  if (!messageWritable || !pendingWeatherReq || !state.showWeather) return;
+  if (!messageWritable || !pendingWeatherReq || !needsWeather()) return;
   const ch = channel || messageInstance;
   if (!ch) return;
   try {
     ch.write(weatherReqMap);
+    messageWritable = false;
     pendingWeatherReq = false;
     if (state.hour >= 0) {
       lastWeatherHour = state.hour;
       lastWeatherDate = state.date;
     } else {
       const now = new Date();
-      lastWeatherHour = now.getHours();
-      lastWeatherDate = now.getDate();
+      if (now.getTime() >= MIN_VALID_EPOCH_MS) {
+        lastWeatherHour = now.getHours();
+        lastWeatherDate = now.getDate();
+      }
     }
   } catch (e) {
     // Retain pendingWeatherReq = true to retry on next onWritable or minutechange
@@ -258,6 +271,17 @@ function getRandomOffsetForDigit(targetIdx) {
 }
 
 class FaceApplicationBehavior {
+  scheduleTimeSyncRetry(application) {
+    if (timeSyncTimer !== null || timeSyncRetries >= MAX_TIME_SYNC_RETRIES) return;
+    timeSyncRetries++;
+    timeSyncTimer = setTimeout(() => {
+      timeSyncTimer = null;
+      clockEvent.date = new Date();
+      this.onClockChanged(application, clockEvent);
+      clockEvent.date = null;
+    }, 1000);
+  }
+
   onDisplaying(application) {
     // Synchronously set state before the first frame is drawn so
     // default 00:00 never flashes when returning from menu.
@@ -272,11 +296,22 @@ class FaceApplicationBehavior {
 
   onClockChanged(application, clock) {
     const now = clock.date || new Date();
-    const minutes = now.getMinutes();
-    if (!isStartup && minutes === lastMinutes && !weatherDirty) return;
+    if (now.getTime() < MIN_VALID_EPOCH_MS && timeSyncRetries < MAX_TIME_SYNC_RETRIES) {
+      this.scheduleTimeSyncRetry(application);
+      return;
+    }
+    if (timeSyncTimer !== null) {
+      clearTimeout(timeSyncTimer);
+      timeSyncTimer = null;
+    }
 
-    const shouldReadSteps = state.showSteps && (isStartup || minutes !== lastMinutes || stepsDirty);
     const hours = now.getHours();
+    const minutes = now.getMinutes();
+    const date = now.getDate();
+    const timeChanged = (minutes !== lastMinutes || hours !== lastHours || date !== lastDate);
+    if (!isStartup && !timeChanged && !weatherDirty) return;
+
+    const shouldReadSteps = state.showSteps && (isStartup || timeChanged || stepsDirty);
     const dispHours = state.use24Hour ? hours : (hours % 12 || 12);
 
     const newH1 = Math.idiv(dispHours, 10);
@@ -294,8 +329,10 @@ class FaceApplicationBehavior {
         designOffsets[i] = getRandomOffsetForDigit(i);
       }
       lastMinutes = minutes;
+      lastHours = hours;
+      lastDate = date;
       isStartup = false;
-    } else if (minutes !== lastMinutes) {
+    } else if (timeChanged) {
       if (state.digitStyle < 2) {
         const c0 = (minutes === 0 && (newH2 === 0 || (!state.use24Hour && dispHours === 1)));
         const c1 = (minutes === 0);
@@ -311,6 +348,8 @@ class FaceApplicationBehavior {
         designOffsets[3] = getRandomOffsetForDigit(3);
       }
       lastMinutes = minutes;
+      lastHours = hours;
+      lastDate = date;
     }
 
     state.vH1 = designOffsets[0] + newH1;
@@ -319,7 +358,7 @@ class FaceApplicationBehavior {
     state.vM2 = designOffsets[3] + newM2;
 
     state.month = now.getMonth();
-    state.date = now.getDate();
+    state.date = date;
     state.day = now.getDay();
 
     if (shouldReadSteps) {
@@ -338,7 +377,7 @@ class FaceApplicationBehavior {
     state.hour = hours;
     syncTimeColors(hours);
     weatherDirty = false;
-    if (state.showWeather && (hours !== lastWeatherHour || state.date !== lastWeatherDate)) {
+    if (needsWeather() && (hours !== lastWeatherHour || state.date !== lastWeatherDate)) {
       pendingWeatherReq = true;
     }
 

@@ -24,16 +24,18 @@ JSON 配列やカンマ区切り文字列ではなく、**1 コード = 1 文字
 - デコード (Watch 側): 描画時に `charCodeAt(i) - 65` (未定義 `"-1"` は `WEATHER_DOT_PATTERNS[-1] || 0` により `0x000` となりその列は何も描画しない)
 - Watch 側は起動時に 24 文字でない場合や未キャッシュ時は空文字 `""` に初期化し、受信するまで全列無表示とする
 
-## 天気リクエストのスケジュール (Watch JS 層: `main.js`)
+## 天気リクエストのスケジュールと PKJS ハンドシェイク (Watch JS 層 / PKJS)
 
-`pebble/message` の `onWritable` / `onSuspend` / `write` を用い、モジュールスコープの `weatherReqMap` (`new Map([["REQ_WEATHER", 1]])`) を再利用して送信する。
+`pebble/message` (`pebble-appmessage.c`) は初期化時に `{ 15025 (kPKJSReadyMessage): 1 }` を送信し、Phone 側 (PKJS) から 1 つ以上の AppMessage を受信するまで `pkjsReady = false` のまま `onWritable()` を発火しない仕様になっている。そのため `src/pkjs/index.js` では `ready` 発火時および `e.payload[15025]` 受信時に `{ 15025: 0 }` を返信してチャネルを有効化する (`pebble-appmessage.c` 側がキー `15025` を横取りするため `onReadable()` には渡らない)。
+
+Watch 側は `onWritable` / `onSuspend` / `write` を用い、モジュールスコープの `weatherReqMap` (`new Map([["REQ_WEATHER", 1]])`) を再利用して送信する (`write()` 直後は Moddable C 側仕様に合わせて `messageWritable = false` に戻し、送信完了後の次回 `onWritable()` を待つ)。
 
 | タイミング | 送信内容 |
 |---|---|
-| 起動後、`Message` が `onWritable()` で送信可能になった瞬間 | `REQ_WEATHER` |
-| 毎時 0 分 (または日時変更・`ShowWeather` 有効化時) | `REQ_WEATHER` |
+| 起動後、PKJS とのハンドシェイク完了で `onWritable()` が発火した瞬間 | `REQ_WEATHER` |
+| 毎時 0 分 (または日時変更・`ShowWeather` / `WeatherColorMode` 有効化時) | `REQ_WEATHER` |
 
-- `ShowWeather` が有効な場合にのみ送信し、`onSuspend` 中に発生した更新は `pendingWeatherReq = true` として保持され、次回の `onWritable()` (Bluetooth 再接続時) または `minutechange` で自動送信される
+- `needsWeather()` (`state.showWeather || state.weatherColorMode > 0`) が真の場合に送信し、`onSuspend` 中に発生した更新は `pendingWeatherReq = true` として保持され、次回の `onWritable()` (Bluetooth 再接続時) または `minutechange` で自動送信される
 - `write()` 失敗時は `pendingWeatherReq` を維持し、次の機会に自動リトライする
 
 ## 歩数の取得 (Watch JS 層: ネイティブ Health API)
@@ -57,7 +59,7 @@ const steps = Health.metric.query({
 - 0 時のタイムスタンプは既存の `Date` オブジェクトから算術計算で求め、毎分の `new Date()` 生成や夜間 (0 歩時) の 24 時間フォールバック二重クエリを行わない (`stepQuery` オブジェクトも `aggregation: "sum"`, `scope: "once"` 付きでモジュールスコープに固定して再利用)
 - `main.js` の `readSteps()` が try/catch でラップし、取得失敗時
   (エミュレータで health データ未設定、モバイルアプリで Pebble Health 無効など) は 0 を返す
-- `ShowSteps` が有効かつ起動時・分変更時・`ShowSteps` 有効化直後 (`stepsDirty`) のみクエリを実行するため、同一分内の天気受信・設定変更時には再クエリしない (`"health"` イベントは心拍数サンプル等でも発火しバッテリーを消費するため購読しない)
+- `ShowSteps` が有効かつ起動時・時刻変更時 (`minutes` / `hours` / `date`)・`ShowSteps` 有効化直後 (`stepsDirty`) のみクエリを実行するため、同一分内の天気受信・設定変更時には再クエリしない (`"health"` イベントは心拍数サンプル等でも発火しバッテリーを消費するため購読しない)
 - `package.json` の `capabilities` (`health`) および `manifestVersion: 2` の `usesPermissions` (`Health`) が宣言されている。モバイルアプリ側で
   Pebble Health が有効になっていることが前提
 
@@ -65,7 +67,7 @@ const steps = Health.metric.query({
 
 ```
 REQ_WEATHER 受信
-  → キャッシュ判定: LAST_WEATHER_TIME から「60 分以内」かつ「同じ日 (getDate() 比較)」
+  → キャッシュ判定: LAST_WEATHER_TIME から「60 分以内」かつ「同じ日・同じ時 (`getDate()` と `getHours()` が一致)」
       ├─ ヒット → LAST_WEATHER_PAYLOAD_V3 をパースしてそのまま Watch へ送信 (API を叩かない)
       └─ ミス  → navigator.geolocation.getCurrentPosition (timeout 15s, maximumAge 60s)
                    ├─ 成功 → その座標で取得
@@ -79,7 +81,7 @@ REQ_WEATHER 受信
   → { TEMP_MAX, TEMP_MIN, WEATHER_CODES } をキャッシュ保存 + Watch へ送信
 ```
 
-日付が変わった場合は 60 分キャッシュが残っていても再取得する (同日チェックのため)。
+日付または時刻 (時) が変わった場合は 60 分経過前 (例: `07:00:03` 取得 → `08:00:00` 要求 = 59 分 57 秒経過) でもキャッシュを使わず再取得する。
 SDK 4.44 の Phone-Side Weather Plugin (`Pebble.subscribeToSource`) は Orderland の 3 段×10 色ドット表示に必要な 28 種の WMO コード粒度・当日 24 時間分データを提供しないため、引き続き Open-Meteo API を直接利用している。
 
 ### WMO コード → 内部コード対応
