@@ -2,7 +2,7 @@ import Layout, { toColor, getWeatherColor } from "layout";
 import Message from "pebble/message";
 import Health from "pebble/health";
 
-console.log("=== BUILD MARKER: V119_PKJS_WEATHER_HARDENING ===");
+console.log("=== BUILD MARKER: V120_NEGATIVE_TEMP ===");
 
 // 12-char ASCII config: each char is String.fromCharCode(65 + val)
 // [0..5]: 6-bit colors (bg=0, hour=63, min=63, text=63, max=52, minT=27)
@@ -328,12 +328,12 @@ class FaceApplicationBehavior {
     }
 
     if (state.showWeather) {
-      let dMax = state.useFahrenheit ? Math.idiv(tempMax * 9 + 160, 5) : tempMax;
-      let dMin = state.useFahrenheit ? Math.idiv(tempMin * 9 + 160, 5) : tempMin;
-      if (dMax < 0) dMax = 0; else if (dMax > 99) dMax = 99;
-      if (dMin < 0) dMin = 0; else if (dMin > 99) dMin = 99;
-      state.dMax = dMax;
-      state.dMin = dMin;
+      let dMax = state.useFahrenheit ? Math.round(tempMax * 9 / 5 + 32) : tempMax;
+      let dMin = state.useFahrenheit ? Math.round(tempMin * 9 / 5 + 32) : tempMin;
+      if (dMax < -99) dMax = -99; else if (dMax > 99) dMax = 99;
+      if (dMin < -99) dMin = -99; else if (dMin > 99) dMin = 99;
+      state.dMax = dMax || 0;
+      state.dMin = dMin || 0;
     }
     state.hour = hours;
     syncTimeColors(hours);

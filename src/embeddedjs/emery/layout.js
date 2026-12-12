@@ -65,6 +65,21 @@ export function getWeatherColor(code) {
 
 const INDICATOR_COLOR = rgb(0x00, 0xFF, 0x00); // GColorGreen
 
+function drawTemp(port, color, x, val, gap, minusW) {
+  let abs = val;
+  if (abs < 0) {
+    port.fillColor(color, x, 177, minusW, 3);
+    x += minusW + gap;
+    abs = -abs;
+  }
+  if (abs >= 10) {
+    port.drawTexture(smallDigitsTexture, color, x, 164, Math.idiv(abs, 10) * 12, 0, 12, 30);
+    x += 12 + gap;
+  }
+  port.drawTexture(smallDigitsTexture, color, x, 164, (abs % 10) * 12, 0, 12, 30);
+  return x + 12;
+}
+
 class WatchfacePortBehavior extends Behavior {
   onCreate(port, state) {
     this.state = state;
@@ -104,11 +119,14 @@ class WatchfacePortBehavior extends Behavior {
       const dMin = s.dMin;
       const maxC = s.tempMaxColor;
       const minC = s.tempMinColor;
-      port.drawTexture(smallDigitsTexture, maxC, 2, 164, Math.idiv(dMax, 10) * 12, 0, 12, 30);
-      port.drawTexture(smallDigitsTexture, maxC, 16, 164, (dMax % 10) * 12, 0, 12, 30);
-      port.drawTexture(smallDigitsTexture, tc, 30, 164, 120, 0, 12, 30);
-      port.drawTexture(smallDigitsTexture, minC, 44, 164, Math.idiv(dMin, 10) * 12, 0, 12, 30);
-      port.drawTexture(smallDigitsTexture, minC, 58, 164, (dMin % 10) * 12, 0, 12, 30);
+      const compact = (dMax <= -10 && dMin <= -10);
+      const gap = compact ? 1 : 2;
+      const minusW = compact ? 6 : 7;
+      let tx = drawTemp(port, maxC, 2, dMax, gap, minusW);
+      tx += gap;
+      port.drawTexture(smallDigitsTexture, tc, tx, 164, 122, 0, 8, 30);
+      tx += 8 + gap;
+      drawTemp(port, minC, tx, dMin, gap, minusW);
 
       const codes = s.codes;
       const hour = s.hour;

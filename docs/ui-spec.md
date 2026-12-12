@@ -17,7 +17,7 @@
 │ 01234         │   M1   ││   M2   │           │  歩数 5 桁: left:2+14n, top:130
 │               │        ││        │           │  分: 60×90 ×2 (left:80/140, top:100)
 │               └────────┘└────────┘           │
-│ 29/21                                        │  気温 5 マス: left:2+14n, bottom:34
+│ 29/21                                        │  気温 (-99〜99): left:2..76, y:164 (可変詰め)
 │            ▼ (上ポインタ)                    │  天気&インジケータ Port: left:5, bottom:2 (190×32)
 │ ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪ (24 ドット列+ガイド)│  └ 上ポインタ (y:0..3) / ドット列 (y:5..26)
 │            ━ (下アンダーバー)                │  └ 下アンダーバー (y:30..31)
@@ -43,7 +43,7 @@ PebbleOS 上の Piu (`modules/piu/Pebble/piuView.c`) は `layer_mark_dirty` 時�
 | 曜日 | `daysTexture` | `148, 60, 50, 30` | `day*50` / `state.textColor` |
 | STEP ラベル | `labelsTexture` | `2, 105, 70, 30` | `0` / `state.textColor` (`showSteps` 時) |
 | 歩数 (5 桁) | `smallDigitsTexture` | `2+14i, 130, 12, 30` | `digit*12` / `state.textColor` (`showSteps` 時) |
-| 最高/最低気温 | `smallDigitsTexture` | `2+14i, 164, 12, 30` | 最高2桁 (`tempMaxColor`) + `/` (`120`, `textColor`) + 最低2桁 (`tempMinColor`) |
+| 最高/最低気温 | `smallDigitsTexture` + `port.fillColor` | `x=2..76, y=164` (`-`: `y=177, h=3`) | `-99〜99` 先頭ゼロ詰めなし (`showWeather` 時)。手続き描画の `-` (`w=7`/`6`) + 最高 (`tempMaxColor`) + トリム済み `/` (`sx=122, w=8`, `textColor`) + 最低 (`tempMinColor`)。両方 `<= -10` の時はコンパクト間隔 (`gap=1, minusW=6`) で `M1` (`x=80`) と非干渉 |
 | 24 時間天気ドット＆インジケータ | `port.fillColor` | `x=5+col*8, y=194..226` | 24 列ドット (`y=200,208,216`) + 現在時インジケータ (`▼` `y=194..197` + ガイドドット + `━` `y=224..225`) |
 
 ## 数字デザインのランダム選択 (本プロジェクトの中核仕様)
@@ -96,6 +96,4 @@ variant オフセット (0 / 10 / 20 / 30) を保持する。
 
 ## 既知の制約・課題
 
-- **氷点下の気温**: 気温の描画は `Math.idiv(temp, 10)` と `temp % 10` の単純分解のため、
-  負の温度では variant が負になり正しく表示できない
 - **歩数のゼロ埋め**: 歩数は常に 5 桁ゼロ埋めで表示され、先頭桁のブランク処理はない
