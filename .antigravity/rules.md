@@ -45,7 +45,7 @@ Orderland is a hybrid Pebble watchface using Pebble SDK (C-side) and Moddable Al
 - Hour and minute digits use a single shared asset file to optimize memory usage: `large_digits_40.png` (4セット版、計40文字、各セット0〜9).
 - **Single full-screen `Port` architecture (`WatchfacePortBehavior`)**: Instead of a `Container`, 19 `Content` instances, and 9 `Skin` instances (which consumed ~2,200 bytes of the fixed 8KB XS chunk heap and ~60 slots of the 512-slot XS heap), the entire watchface is rendered by a single full-screen Piu `Port` using `port.drawTexture(texture, color, x, y, sx, 0, w, h)` and `port.fillColor(color, x, y, w, h)` with 32-bit `rgb()` integer colors. Zero `Skin` or `Content` objects are allocated at startup or during runtime theme/weather color updates.
 - The 24-hour weather dots and the current-hour indicator (`▼` top pointer + `2×2` vertical guide dots in unlit slots + `━` bottom underline bar) are drawn procedurally in the same `Port` (`WatchfacePortBehavior.onDraw`) using Pebble 64-color palette constants (`WEATHER_COLORS`, `WEATHER_DOT_PATTERNS`, `INDICATOR_COLOR`).
-- Unused assets such as `large_digits_0.png` and `large_digits_1.png` have been deleted, and `weather_dots` and `indicator` are unregistered from `manifest.json` to clean up space and avoid packaging overhead.
+- Unused assets (`large_digits_0.png`, `large_digits_1.png`, `large_digits.png`, `weather_dots.png`, `indicator.png`) and legacy untracked helper files (`copy_images.py`, `misc/`, `test1.png`) have been removed, leaving only the 5 active assets registered in `manifest.json`.
 
 ## Memory & Performance Constraints
 

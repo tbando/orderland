@@ -11,7 +11,7 @@ Pebble SDK (C) と Moddable Alloy ランタイム (組み込み JavaScript) を�
 | [architecture.md](./architecture.md) | 3 層アーキテクチャ、ビルド構成、メモリ制約、開発ルール |
 | [data-flow.md](./data-flow.md) | AppMessage キー、天気・歩数データの流れ、キャッシュ戦略 |
 | [ui-spec.md](./ui-spec.md) | 画面レイアウト、数字デザインのランダム選択ロジック、天気ドット表示 |
-| [assets.md](./assets.md) | 画像アセット一覧と生成ツール |
+| [assets.md](./assets.md) | 画像アセット一覧と天気ドット配色仕様 |
 
 ## 概要
 
