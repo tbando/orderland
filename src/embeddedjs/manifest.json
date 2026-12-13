@@ -12,7 +12,7 @@
 				"*": "./emery/layout"
 			},
 			"resources": {
-				"*-alpha": [ "./assets/large_digits_40", "./assets/months", "./assets/days", "./assets/small_digits", "./assets/labels"]
+				"*-alpha": [ "./assets/large_digits_40", "./assets/months", "./assets/days", "./assets/date_digits", "./assets/small_digits", "./assets/labels"]
 			}
 		},
 		"...": {

@@ -53,7 +53,7 @@ SDK 4.33 / firmware 4.32 以降、Alloy (Watch JS 層) から `pebble/health` �
 - **`package.json` (`manifestVersion: 2`)**: SDK 4.44 以降のマニフェスト v2 に対応し、`usesPermissions` で `Location`、`Internet` (`api.open-meteo.com` に限定)、`Health` を明示宣言している (`capabilities`: `location`, `health`, `configurable` も併用)。また未使用だった `@moddable/pebbleproxy` 依存は削除済み (`src/pkjs/index.js` が直接 `XMLHttpRequest` と `Pebble.sendAppMessage` を使用するため不要)
 - モジュール解決: 共通は `./main`、emery では `./emery/layout` を追加
 - リソース: `*-alpha` (アルファ付きグレースケール → 実行時に色を乗せる) として
-  `large_digits_40` / `months` / `days` / `small_digits` / `labels` を登録
+  `large_digits_40` / `months` / `days` / `date_digits` / `small_digits` / `labels` を登録
   (24 時間天気ドットと現在時刻インジケータは Piu の `Port` で直接描画するため画像リソース不使用)
 - emery 以外のプラットフォームはビルドエラーにしている (`"error": "Platform not supported"`)
 

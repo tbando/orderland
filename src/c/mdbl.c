@@ -8,7 +8,7 @@
 // both handled natively on the Alloy side.
 
 int main(void) {
-	APP_LOG(APP_LOG_LEVEL_INFO, "=== BUILD MARKER: V96_FIX_WEATHER_AND_BOOT_TIME ===");
+	APP_LOG(APP_LOG_LEVEL_INFO, "=== BUILD MARKER: V97_LARGER_DATE_DISPLAY ===");
 
 	Window *w = window_create();
 	window_stack_push(w, true);

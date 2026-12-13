@@ -1,5 +1,6 @@
 const digitsTexture = new Texture(`large_digits_40.png`);
 const smallDigitsTexture = new Texture(`small_digits.png`);
+const dateDigitsTexture = new Texture(`date_digits.png`);
 const monthsTexture = new Texture(`months.png`);
 const daysTexture = new Texture(`days.png`);
 const labelsTexture = new Texture(`labels.png`);
@@ -99,10 +100,10 @@ class WatchfacePortBehavior extends Behavior {
     port.drawTexture(digitsTexture, s.activeMinColor, 140, 100, s.vM2 * 60, 0, 60, 90);
 
     // 3. Month, Date, Day
-    port.drawTexture(monthsTexture, tc, 148, 10, s.month * 50, 0, 50, 30);
-    port.drawTexture(smallDigitsTexture, tc, 174, 35, Math.idiv(s.date, 10) * 12, 0, 12, 30);
-    port.drawTexture(smallDigitsTexture, tc, 186, 35, (s.date % 10) * 12, 0, 12, 30);
-    port.drawTexture(daysTexture, tc, 148, 60, s.day * 50, 0, 50, 30);
+    port.drawTexture(monthsTexture, tc, 134, 12, s.month * 64, 0, 64, 26);
+    port.drawTexture(dateDigitsTexture, tc, 164, 42, Math.idiv(s.date, 10) * 16, 0, 16, 26);
+    port.drawTexture(dateDigitsTexture, tc, 182, 42, (s.date % 10) * 16, 0, 16, 26);
+    port.drawTexture(daysTexture, tc, 134, 72, s.day * 64, 0, 64, 26);
 
     // 4. Steps
     if (s.showSteps) {

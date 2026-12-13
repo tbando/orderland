@@ -10,9 +10,9 @@
 (0,0)                                        (200,0)
 ┌──────────────────────────────────────────────┐
 │ ┌────────┐┌────────┐          SEP  (月)      │  時: 60×90 ×2 (left:0/60, top:10)
-│ │   H1   ││   H2   │          01   (日 2桁)  │  月: left:148, top:10
-│ │        ││        │          MON  (曜日)    │  日: left:174/186, top:35
-│ └────────┘└────────┘                         │  曜日: left:148, top:60
+│ │   H1   ││   H2   │          01   (日 2桁)  │  月: left:134, top:12 (64×26)
+│ │        ││        │          MON  (曜日)    │  日: left:164/182, top:42 (16×26×2)
+│ └────────┘└────────┘                         │  曜日: left:134, top:72 (64×26)
 │ STEP          ┌────────┐┌────────┐           │  STEP ラベル: left:2, top:105
 │ 01234         │   M1   ││   M2   │           │  歩数 5 桁: left:2+14n, top:130
 │               │        ││        │           │  分: 60×90 ×2 (left:80/140, top:100)
@@ -38,9 +38,9 @@ PebbleOS 上の Piu (`modules/piu/Pebble/piuView.c`) は `layer_mark_dirty` 時�
 | 背景 | `port.fillColor` | `0, 0, 200, 228` | `state.bgColor` |
 | 時 (H1, H2) | `digitsTexture` | `0/60, 10, 60, 90` | `vH1*60`, `vH2*60` / `state.activeHourColor` |
 | 分 (M1, M2) | `digitsTexture` | `80/140, 100, 60, 90` | `vM1*60`, `vM2*60` / `state.activeMinColor` |
-| 月 | `monthsTexture` | `148, 10, 50, 30` | `month*50` / `state.textColor` |
-| 日 (2 桁) | `smallDigitsTexture` | `174/186, 35, 12, 30` | `digit*12` / `state.textColor` |
-| 曜日 | `daysTexture` | `148, 60, 50, 30` | `day*50` / `state.textColor` |
+| 月 | `monthsTexture` | `134, 12, 64, 26` | `month*64` / `state.textColor` |
+| 日 (2 桁) | `dateDigitsTexture` | `164/182, 42, 16, 26` | `digit*16` / `state.textColor` |
+| 曜日 | `daysTexture` | `134, 72, 64, 26` | `day*64` / `state.textColor` |
 | STEP ラベル | `labelsTexture` | `2, 105, 70, 30` | `0` / `state.textColor` (`showSteps` 時) |
 | 歩数 (5 桁) | `smallDigitsTexture` | `2+14i, 130, 12, 30` | `digit*12` / `state.textColor` (`showSteps` 時) |
 | 最高/最低気温 | `smallDigitsTexture` + `port.fillColor` | `x=2..76, y=164` (`-`: `y=177, h=3`) | `-99〜99` 先頭ゼロ詰めなし (`showWeather` 時)。手続き描画の `-` (`w=7`/`6`) + 最高 (`tempMaxColor`) + トリム済み `/` (`sx=122, w=8`, `textColor`) + 最低 (`tempMinColor`)。両方 `<= -10` の時はコンパクト間隔 (`gap=1, minusW=6`) で `M1` (`x=80`) と非干渉 |

@@ -11,8 +11,9 @@
 |---|---|---|---|---|
 | `large_digits_40.png` | 2400×90 | 60×90 | 大型数字 4 セット × 0〜9 = 40 マス | alpha (白 #FFFFFF を着色) |
 | `small_digits.png` | 132×30 | 12×30 | 数字 0〜9 + 区切り記号 (variant 10) = 11 マス | alpha (`port.drawTexture` 実行時着色: `textColor` / `tempMaxColor` / `tempMinColor`) |
-| `months.png` | 600×30 | 50×30 | 月名 12 マス (variant = `getMonth()`) | alpha |
-| `days.png` | 350×30 | 50×30 | 曜日名 7 マス (variant = `getDay()`、0 = 日曜) | alpha |
+| `months.png` | 768×26 | 64×26 | 月名 12 マス (右詰め、variant = `getMonth()`) | alpha |
+| `days.png` | 448×26 | 64×26 | 曜日名 7 マス (右詰め、variant = `getDay()`、0 = 日曜) | alpha |
+| `date_digits.png` | 160×26 | 16×26 | 日付用の大型数字 0〜9 = 10 マス | alpha |
 | `labels.png` | 70×30 | 70×30 | "STEP" ラベル 1 マス | alpha |
 
 alpha リソースはグレースケール + アルファとしてビルドされ、`port.drawTexture` の `color` 引数で
