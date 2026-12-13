@@ -2,7 +2,7 @@ import Layout, { toColor, getWeatherColor } from "layout";
 import Message from "pebble/message";
 import Health from "pebble/health";
 
-console.log("=== BUILD MARKER: V123_DATE_HEIGHT_23PX ===");
+console.log("=== BUILD MARKER: V124_TIGHTER_DATE_SPACING ===");
 
 // 12-char ASCII config: each char is String.fromCharCode(65 + val)
 // [0..5]: 6-bit colors (bg=0, hour=63, min=63, text=63, max=52, minT=27)

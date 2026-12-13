@@ -8,7 +8,7 @@
 // both handled natively on the Alloy side.
 
 int main(void) {
-	APP_LOG(APP_LOG_LEVEL_INFO, "=== BUILD MARKER: V98_DATE_HEIGHT_23PX ===");
+	APP_LOG(APP_LOG_LEVEL_INFO, "=== BUILD MARKER: V99_TIGHTER_DATE_SPACING ===");
 
 	Window *w = window_create();
 	window_stack_push(w, true);

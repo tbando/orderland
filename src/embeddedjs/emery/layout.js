@@ -100,10 +100,10 @@ class WatchfacePortBehavior extends Behavior {
     port.drawTexture(digitsTexture, s.activeMinColor, 140, 100, s.vM2 * 60, 0, 60, 90);
 
     // 3. Month, Date, Day
-    port.drawTexture(monthsTexture, tc, 138, 12, s.month * 60, 0, 60, 23);
+    port.drawTexture(monthsTexture, tc, 138, 16, s.month * 60, 0, 60, 23);
     port.drawTexture(dateDigitsTexture, tc, 166, 43, Math.idiv(s.date, 10) * 15, 0, 15, 23);
     port.drawTexture(dateDigitsTexture, tc, 183, 43, (s.date % 10) * 15, 0, 15, 23);
-    port.drawTexture(daysTexture, tc, 138, 74, s.day * 60, 0, 60, 23);
+    port.drawTexture(daysTexture, tc, 138, 70, s.day * 60, 0, 60, 23);
 
     // 4. Steps
     if (s.showSteps) {

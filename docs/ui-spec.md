@@ -10,9 +10,9 @@
 (0,0)                                        (200,0)
 ┌──────────────────────────────────────────────┐
 │ ┌────────┐┌────────┐          SEP  (月)      │  時: 60×90 ×2 (left:0/60, top:10)
-│ │   H1   ││   H2   │          01   (日 2桁)  │  月: left:138, top:12 (60×23)
+│ │   H1   ││   H2   │          01   (日 2桁)  │  月: left:138, top:16 (60×23)
 │ │        ││        │          MON  (曜日)    │  日: left:166/183, top:43 (15×23×2)
-│ └────────┘└────────┘                         │  曜日: left:138, top:74 (60×23)
+│ └────────┘└────────┘                         │  曜日: left:138, top:70 (60×23)
 │ STEP          ┌────────┐┌────────┐           │  STEP ラベル: left:2, top:105
 │ 01234         │   M1   ││   M2   │           │  歩数 5 桁: left:2+14n, top:130
 │               │        ││        │           │  分: 60×90 ×2 (left:80/140, top:100)
@@ -38,9 +38,9 @@ PebbleOS 上の Piu (`modules/piu/Pebble/piuView.c`) は `layer_mark_dirty` 時�
 | 背景 | `port.fillColor` | `0, 0, 200, 228` | `state.bgColor` |
 | 時 (H1, H2) | `digitsTexture` | `0/60, 10, 60, 90` | `vH1*60`, `vH2*60` / `state.activeHourColor` |
 | 分 (M1, M2) | `digitsTexture` | `80/140, 100, 60, 90` | `vM1*60`, `vM2*60` / `state.activeMinColor` |
-| 月 | `monthsTexture` | `138, 12, 60, 23` | `month*60` / `state.textColor` |
+| 月 | `monthsTexture` | `138, 16, 60, 23` | `month*60` / `state.textColor` |
 | 日 (2 桁) | `dateDigitsTexture` | `166/183, 43, 15, 23` | `digit*15` / `state.textColor` |
-| 曜日 | `daysTexture` | `138, 74, 60, 23` | `day*60` / `state.textColor` |
+| 曜日 | `daysTexture` | `138, 70, 60, 23` | `day*60` / `state.textColor` |
 | STEP ラベル | `labelsTexture` | `2, 105, 70, 30` | `0` / `state.textColor` (`showSteps` 時) |
 | 歩数 (5 桁) | `smallDigitsTexture` | `2+14i, 130, 12, 30` | `digit*12` / `state.textColor` (`showSteps` 時) |
 | 最高/最低気温 | `smallDigitsTexture` + `port.fillColor` | `x=2..76, y=164` (`-`: `y=177, h=3`) | `-99〜99` 先頭ゼロ詰めなし (`showWeather` 時)。手続き描画の `-` (`w=7`/`6`) + 最高 (`tempMaxColor`) + トリム済み `/` (`sx=122, w=8`, `textColor`) + 最低 (`tempMinColor`)。両方 `<= -10` の時はコンパクト間隔 (`gap=1, minusW=6`) で `M1` (`x=80`) と非干渉 |
